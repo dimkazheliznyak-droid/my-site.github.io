@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Телеграф Морзе</title>
+<style>
+:root{--bg:#0d0e14;--card:#151722;--card2:#1c1f2e;--brd:#2a2e42;--acc:#8b5cf6;--acc2:#a78bfa;--teal:#10b981;--txt:#f3f4f6;--mut:#9ca3af;--err:#ef4444}
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,sans-serif;min-height:100vh;padding:12px;display:flex;justify-content:center;align-items:flex-start}
+.wrap{width:100%;max-width:1180px;display:grid;grid-template-columns:1.25fr 1fr;gap:14px}
+body.scale-compact{font-size:13px}
+body.scale-compact .wrap{max-width:1020px;gap:10px}
+body.scale-compact .panel{padding:12px}
+body.scale-compact .key-btn{height:82px}
+body.scale-large{font-size:17px}
+body.scale-large .wrap{max-width:1360px;gap:18px}
+body.scale-large .panel{padding:22px}
+body.scale-large .key-btn{height:135px}
+.panel{background:var(--card);border:1px solid var(--brd);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.top-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.title{font-weight:700;font-size:1.1rem;display:flex;align-items:center;gap:8px}
+.led{width:11px;height:11px;border-radius:50%;background:#33384d;transition:.06s}
+.led.on{background:var(--acc2);box-shadow:0 0 12px var(--acc),0 0 24px var(--acc)}
+.toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.seg{display:flex;background:var(--bg);border:1px solid var(--brd);border-radius:10px;padding:2px}
+.seg button{background:none;border:none;color:var(--mut);padding:5px 9px;border-radius:7px;font-size:.78rem;font-weight:600;cursor:pointer}
+.seg button.active{background:var(--acc);color:#fff}
+.btn-save-open{background:var(--card2);border:1px solid var(--brd);color:var(--txt);padding:6px 11px;border-radius:10px;font-size:.8rem;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px}
+.btn-save-open:hover{border-color:var(--acc)}
+.badge{background:var(--acc);color:#fff;padding:1px 6px;border-radius:99px;font-size:.72rem}
+.screen{background:var(--bg);border:1px solid var(--brd);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.out-text{min-height:54px;font-size:1.45rem;font-weight:700;letter-spacing:1px;word-break:break-word;user-select:text}
+.out-text:empty::before{content:"Натисніть або затисніть ключ нижче...";color:#4b5563;font-size:.95rem;font-weight:400}
+.out-morse{font-family:monospace;font-size:.9rem;color:var(--mut);border-top:1px dashed var(--brd);padding-top:8px;word-break:break-all;min-height:24px}
+.buffer-row{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border:1px solid var(--brd);border-radius:12px;padding:8px 14px}
+.buf-sig{font-family:monospace;font-size:1.7rem;font-weight:700;letter-spacing:5px;color:var(--acc2);min-height:32px}
+.buf-prev{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--mut)}
+.prev-box{width:36px;height:36px;border-radius:9px;background:var(--card2);border:1px solid var(--brd);display:flex;align-items:center;justify-content:center;font-size:1.2rem;font-weight:700;color:var(--txt)}
+.key-btn{height:105px;border-radius:16px;border:2px solid var(--acc);background:linear-gradient(145deg,#1d1830,#141320);color:#fff;font-size:1.1rem;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;touch-action:manipulation;transition:.05s}
+.key-btn small{font-size:.78rem;color:var(--mut);font-weight:400}
+.key-btn.active{background:var(--acc);transform:scale(.985);box-shadow:0 0 24px rgba(139,92,246,.5)}
+.key-btn.active small{color:#ede9fe}
+.act-grid{display:grid;grid-template-columns:1.5fr 1.2fr .9fr;gap:8px}
+.act-btn{background:var(--card2);border:1px solid var(--brd);color:var(--txt);padding:10px 8px;border-radius:12px;font-weight:600;font-size:.85rem;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.act-btn small{font-size:.7rem;color:var(--mut);font-weight:400}
+.act-btn:hover{border-color:var(--acc)}
+.act-btn.ok{border-color:rgba(16,185,129,.45)}
+.play-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--brd);padding-top:10px}
+.btn-play{background:var(--acc);border:none;color:#fff;padding:9px 14px;border-radius:10px;font-weight:600;font-size:.85rem;cursor:pointer}
+.btn-play.stop{background:var(--err)}
+.btn-clr{background:none;border:1px solid var(--brd);color:var(--mut);padding:9px 12px;border-radius:10px;font-size:.82rem;cursor:pointer}
+.btn-clr:hover{color:var(--err);border-color:var(--err)}
+.sliders{display:flex;gap:12px;font-size:.75rem;color:var(--mut)}
+.sliders label{display:flex;flex-direction:column;gap:3px}
+input[type=range]{width:92px;accent-color:var(--acc)}
+.tree-box{background:var(--bg);border:1px solid var(--brd);border-radius:14px;padding:8px;display:flex;flex-direction:column;align-items:center}
+svg#morseTree{width:100%;height:265px;display:block}
+body.scale-compact svg#morseTree{height:215px}
+body.scale-large svg#morseTree{height:330px}
+.t-line{stroke:#323750;stroke-width:2.2;fill:none}
+.t-node{cursor:pointer;transition:.12s}
+.t-shape{fill:#1b1f30;stroke:#646b8a;stroke-width:2}
+.t-node:hover .t-shape{stroke:var(--acc2);fill:#272440}
+.t-node.hit .t-shape{fill:var(--acc);stroke:#fff}
+.t-lbl{fill:#f3f4f6;font-size:13px;font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.extra-uk{display:none;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px;width:100%}
+.extra-uk.show{display:grid}
+.uk-chip{background:var(--card2);border:1px solid var(--brd);border-radius:8px;padding:5px 2px;text-align:center;cursor:pointer;font-size:.78rem}
+.uk-chip b{display:block;color:var(--acc2);font-size:.92rem}
+.uk-chip.hit{background:var(--acc);border-color:#fff}
+.uk-chip.hit b{color:#fff}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;justify-content:center;align-items:center;padding:16px;z-index:50}
+.modal-bg.open{display:flex}
+.modal{background:var(--card);border:1px solid var(--brd);border-radius:18px;width:100%;max-width:440px;max-height:80vh;display:flex;flex-direction:column;padding:16px;gap:12px}
+.modal-head{display:flex;justify-content:space-between;align-items:center}
+.save-list{overflow-y:auto;display:flex;flex-direction:column;gap:8px;max-height:52vh;padding-right:4px}
+.save-item{background:var(--bg);border:1px solid var(--brd);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer}
+.save-item:hover{border-color:var(--acc)}
+.save-title{font-weight:700;font-size:.95rem;color:var(--txt)}
+.save-sub{font-family:monospace;font-size:.78rem;color:var(--mut);margin-top:2px}
+.btn-del{background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.4);color:#fca5a5;padding:5px 9px;border-radius:8px;font-size:.75rem;cursor:pointer}
+.btn-del:hover{background:var(--err);color:#fff}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="panel">
+<div class="top-bar">
+<div class="title"><span class="led" id="led"></span>Телеграф Морзе</div>
+<div class="toolbar">
+<div class="seg" id="scaleSeg">
+<button type="button" data-sc="compact">Компакт</button>
+<button type="button" data-sc="standard" class="active">Стандарт</button>
+<button type="button" data-sc="large">Великий</button>
+</div>
+<div class="seg" id="langSeg">
+<button type="button" data-lg="en" class="active">ENG</button>
+<button type="button" data-lg="uk">УКР</button>
+</div>
+<button type="button" class="btn-save-open" id="openSaves">Збереження <span class="badge" id="saveCount">0</span></button>
+</div>
+</div>
+<div class="screen">
+<div class="out-text" id="outText"></div>
+<div class="out-morse" id="outMorse">Код: —</div>
+</div>
+<div class="buffer-row">
+<div><div style="font-size:.72rem;color:var(--mut)">Поточний набір:</div><div class="buf-sig" id="bufSig">_</div></div>
+<div class="buf-prev"><span>Літера:</span><div class="prev-box" id="prevChar">?</div></div>
+</div>
+<button type="button" class="key-btn" id="morseKey"><span>НАТИСКАЙ / ЗАТИСКАЙ</span><small>Коротко = • | Довго = — | Клавіша: Пробіл</small></button>
+<div class="act-grid">
+<button type="button" class="act-btn ok" id="btnNext"><span>Наступна літера ↵</span><small>Enter</small></button>
+<button type="button" class="act-btn" id="btnSpace"><span>Пробіл (слово)</span><small>Shift</small></button>
+<button type="button" class="act-btn" id="btnBack"><span>⌫ Стерти</span><small>Backspace</small></button>
+</div>
+<div class="play-row">
+<div style="display:flex;gap:6px">
+<button type="button" class="btn-play" id="btnPlay">▶ Прослухати</button>
+<button type="button" class="btn-clr" id="btnClear">Очистити</button>
+</div>
+<div class="sliders">
+<label>Тире: <span id="dashLbl">180</span>мс<input type="range" id="dashRng" min="100" max="350" value="180"></label>
+<label>Швидкість: <span id="wpmLbl">15</span> WPM<input type="range" id="wpmRng" min="8" max="30" value="15"></label>
+</div>
+</div>
+</div>
+<div class="panel">
+<div class="top-bar">
+<div class="title" style="font-size:.98rem">Схема-навігатор Морзе</div>
+<span style="font-size:.75rem;color:var(--mut)">← тире (▭) | крапка (○) →</span>
+</div>
+<div class="tree-box">
+<svg id="morseTree" viewBox="0 0 500 320"></svg>
+<div class="extra-uk" id="extraUk"></div>
+</div>
+</div>
+</div>
+<div class="modal-bg" id="modalBg">
+<div class="modal">
+<div class="modal-head">
+<b>Збережені записи</b>
+<button type="button" class="btn-clr" id="closeSaves" style="padding:4px 10px">✕</button>
+</div>
+<button type="button" class="btn-play" id="btnSaveNow" style="width:100%">+ Зберегти поточний текст</button>
+<div class="save-list" id="saveList"></div>
+</div>
+</div>
+<script>
+const EN_MAP={'.-':'A','-...':'B','-.-.':'C','-..':'D','.':'E','..-.':'F','--.':'G','....':'H','..':'I','.---':'J','-.-':'K','.-..':'L','--':'M','-.':'N','---':'O','.--.':'P','--.-':'Q','.-.':'R','...':'S','-':'T','..-':'U','...-':'V','.--':'W','-..-':'X','-.--':'Y','--..':'Z','-----':'0','.----':'1','..---':'2','...--':'3','....-':'4','.....':'5','-....':'6','--...':'7','---..':'8','----.':'9'};
+const UK_MAP={'.-':'А','-...':'Б','.--':'В','--.':'Г','-..':'Д','.':'Е','...-':'Ж','--..':'З','..':'И','.---':'Й','-.-':'К','.-..':'Л','--':'М','-.':'Н','---':'О','.--.':'П','.-.':'Р','...':'С','-':'Т','..-':'У','..-.':'Ф','....':'Х','-.-.':'Ц','---.':'Ч','----':'Ш','--.-':'Щ','-.--':'Ь','..--':'Ю','.-.-':'Я','.-..-.':'Ґ','..-..':'Є','..---.':'І','.---.':'Ї'};
+const TREE_NODES=[{c:'-',x:195,y:34,t:'r'},{c:'.',x:305,y:34,t:'c'},{c:'--',x:125,y:34,t:'r'},{c:'-.',x:195,y:135,t:'c'},{c:'.-',x:305,y:135,t:'r'},{c:'..',x:375,y:34,t:'c'},{c:'---',x:55,y:34,t:'r'},{c:'--.',x:125,y:95,t:'c'},{c:'-.-',x:125,y:165,t:'r'},{c:'-..',x:195,y:235,t:'c'},{c:'.--',x:305,y:235,t:'r'},{c:'.-.',x:375,y:135,t:'c'},{c:'..-',x:375,y:95,t:'r'},{c:'...',x:435,y:34,t:'c'},{c:'--.-',x:55,y:95,t:'r'},{c:'--..',x:125,y:135,t:'c'},{c:'-.--',x:55,y:165,t:'r'},{c:'-.-.',x:125,y:215,t:'c'},{c:'-..-',x:125,y:265,t:'r'},{c:'-...',x:195,y:295,t:'c'},{c:'.---',x:305,y:295,t:'r'},{c:'.--.',x:375,y:235,t:'c'},{c:'.-..',x:445,y:135,t:'c'},{c:'..-.',x:375,y:155,t:'c'},{c:'...-',x:435,y:95,t:'r'},{c:'....',x:482,y:34,t:'c'}];
+const TREE_EDGES=[[250,12,250,34],[195,34,305,34],[125,34,195,34],[55,34,125,34],[305,34,375,34],[375,34,435,34],[435,34,482,34],[125,34,125,135],[55,95,125,95],[195,34,195,295],[125,165,195,165],[55,165,125,165],[125,165,125,215],[125,265,195,265],[305,34,305,295],[305,135,445,135],[305,235,375,235],[375,34,375,155],[435,34,435,95]];
+const UK_EXTRA=[['.-..-.','Ґ'],['..-..','Є'],['..---.','І'],['.---.','Ї'],['---.','Ч'],['----','Ш'],['--.-','Щ'],['-.--','Ь'],['..--','Ю'],['.-.-','Я']];
+let lang='en',buf='',txt='',tokens=[],pressing=false,t0=0,playing=false,stopFlag=false,actx=null,osc=null,gn=null;
+const DB_KEY='morse_saved_v2';
+function loadSaves(){try{return JSON.parse(localStorage.getItem(DB_KEY)||'[]')}catch(e){return[]}}
+function storeSaves(arr){localStorage.setItem(DB_KEY,JSON.stringify(arr));document.getElementById('saveCount').textContent=arr.length}
+function toneOn(){if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();if(osc)return;osc=actx.createOscillator();gn=actx.createGain();osc.frequency.value=640;gn.gain.setValueAtTime(.001,actx.currentTime);gn.gain.exponentialRampToValueAtTime(.3,actx.currentTime+.01);osc.connect(gn);gn.connect(actx.destination);osc.start();document.getElementById('led').classList.add('on')}
+function toneOff(){document.getElementById('led').classList.remove('on');if(!osc)return;const o=osc;osc=null;try{o.stop();o.disconnect()}catch(e){}}
+function dict(){return lang==='en'?EN_MAP:UK_MAP}
+function renderTree(){const svg=document.getElementById('morseTree');svg.innerHTML='';TREE_EDGES.forEach(e=>{const l=document.createElementNS('http://www.w3.org/2000/svg','line');l.setAttribute('x1',e[0]);l.setAttribute('y1',e[1]);l.setAttribute('x2',e[2]);l.setAttribute('y2',e[3]);l.setAttribute('class','t-line');svg.appendChild(l)});const d=dict();TREE_NODES.forEach(n=>{const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','t-node');g.dataset.code=n.c;if(n.t==='r'){const r=document.createElementNS('http://www.w3.org/2000/svg','rect');r.setAttribute('x',n.x-16);r.setAttribute('y',n.y-13);r.setAttribute('width',32);r.setAttribute('height',26);r.setAttribute('rx',6);r.setAttribute('class','t-shape');g.appendChild(r)}else{const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx',n.x);c.setAttribute('cy',n.y);c.setAttribute('r',14);c.setAttribute('class','t-shape');g.appendChild(c)}const tx=document.createElementNS('http://www.w3.org/2000/svg','text');tx.setAttribute('x',n.x);tx.setAttribute('y',n.y);tx.setAttribute('class','t-lbl');tx.textContent=d[n.c]||'';g.appendChild(tx);g.addEventListener('click',()=>playCode(n.c));svg.appendChild(g)});const ex=document.getElementById('extraUk');ex.innerHTML='';ex.classList.toggle('show',lang==='uk');UK_EXTRA.forEach(([c,ch])=>{const b=document.createElement('div');b.className='uk-chip';b.dataset.code=c;b.innerHTML=`<b>${ch}</b>${c.replace(/\./g,'•').replace(/-/g,'—')}`;b.onclick=()=>playCode(c);ex.appendChild(b)});syncUI()}
+function syncUI(){document.getElementById('bufSig').textContent=buf?buf.replace(/\./g,'•').replace(/-/g,'—'):'_';document.getElementById('prevChar').textContent=buf?(dict()[buf]||'?'):'?';document.getElementById('outText').textContent=txt;document.getElementById('outMorse').textContent=tokens.length?'Код: '+tokens.join(' '):'Код: —';document.querySelectorAll('.t-node,.uk-chip').forEach(el=>el.classList.toggle('hit',buf&&el.dataset.code===buf))}
+function down(e){if(e)e.preventDefault();if(pressing||playing)return;pressing=true;t0=performance.now();document.getElementById('morseKey').classList.add('active');toneOn()}
+function up(e){if(e)e.preventDefault();if(!pressing)return;pressing=false;document.getElementById('morseKey').classList.remove('active');toneOff();const ms=performance.now()-t0;const thr=+document.getElementById('dashRng').value;if(buf.length<8){buf+=ms>=thr?'-':'.';syncUI()}}
+function commit(){if(!buf)return;txt+=dict()[buf]||'?';tokens.push(buf);buf='';syncUI()}
+function space(){if(buf)commit();if(txt&&!txt.endsWith(' ')){txt+=' ';tokens.push('/');syncUI()}}
+function back(){if(buf)buf=buf.slice(0,-1);else if(txt){txt=txt.slice(0,-1);tokens.pop()}syncUI()}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function playCode(code){if(playing)return;const dot=Math.round(1200/+document.getElementById('wpmRng').value);for(let i=0;i<code.length;i++){toneOn();await sleep(code[i]==='.'?dot:dot*3);toneOff();if(i<code.length-1)await sleep(dot)}}
+document.getElementById('btnPlay').onclick=async()=>{if(playing){stopFlag=true;return}if(buf)commit();if(!tokens.length)return;playing=true;stopFlag=false;const b=document.getElementById('btnPlay');b.textContent='⏹ Стоп';b.classList.add('stop');const dot=Math.round(1200/+document.getElementById('wpmRng').value);for(let i=0;i<tokens.length;i++){if(stopFlag)break;const tk=tokens[i];if(tk==='/'){await sleep(dot*4);continue}for(let j=0;j<tk.length;j++){if(stopFlag)break;toneOn();await sleep(tk[j]==='.'?dot:dot*3);toneOff();if(j<tk.length-1)await sleep(dot)}if(i<tokens.length-1&&tokens[i+1]!=='/')await sleep(dot*3)}toneOff();playing=false;b.textContent='▶ Прослухати';b.classList.remove('stop')};
+const mk=document.getElementById('morseKey');mk.addEventListener('pointerdown',down);window.addEventListener('pointerup',()=>{if(pressing)up()});
+document.getElementById('btnNext').onclick=commit;document.getElementById('btnSpace').onclick=space;document.getElementById('btnBack').onclick=back;
+document.getElementById('btnClear').onclick=()=>{stopFlag=true;buf='';txt='';tokens=[];syncUI()};
+window.addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='Space')down(e);else if(e.code==='Enter'){e.preventDefault();commit()}else if(e.code==='ShiftLeft'||e.code==='ShiftRight'){e.preventDefault();space()}else if(e.code==='Backspace'){e.preventDefault();back()}});
+window.addEventListener('keyup',e=>{if(e.code==='Space')up(e)});
+document.getElementById('dashRng').oninput=e=>document.getElementById('dashLbl').textContent=e.target.value;
+document.getElementById('wpmRng').oninput=e=>document.getElementById('wpmLbl').textContent=e.target.value;
+document.querySelectorAll('#langSeg button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#langSeg button').forEach(x=>x.classList.remove('active'));b.classList.add('active');lang=b.dataset.lg;renderTree()});
+document.querySelectorAll('#scaleSeg button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#scaleSeg button').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.body.className='scale-'+b.dataset.sc});
+function renderSaves(){const list=document.getElementById('saveList');const arr=loadSaves();storeSaves(arr);list.innerHTML='';if(!arr.length){list.innerHTML='<div style="color:var(--mut);text-align:center;padding:16px">Поки немає збережень</div>';return}arr.forEach((it,idx)=>{const row=document.createElement('div');row.className='save-item';const title=it.txt.length>10?it.txt.slice(0,10)+'..........':it.txt;row.innerHTML=`<div><div class="save-title">${title}</div><div class="save-sub">[${it.lang.toUpperCase()}] ${it.tokens.join(' ')}</div></div>`;const del=document.createElement('button');del.className='btn-del';del.textContent='Видалити';del.onclick=ev=>{ev.stopPropagation();const a=loadSaves();a.splice(idx,1);storeSaves(a);renderSaves()};row.onclick=()=>{lang=it.lang;document.querySelectorAll('#langSeg button').forEach(x=>x.classList.toggle('active',x.dataset.lg===lang));txt=it.txt;tokens=[...it.tokens];buf='';renderTree();document.getElementById('modalBg').classList.remove('open')};row.appendChild(del);list.appendChild(row)})}
+document.getElementById('openSaves').onclick=()=>{renderSaves();document.getElementById('modalBg').classList.add('open')};
+document.getElementById('closeSaves').onclick=()=>document.getElementById('modalBg').classList.remove('open');
+document.getElementById('btnSaveNow').onclick=()=>{if(buf)commit();if(!txt.trim())return;const a=loadSaves();a.unshift({txt,tokens:[...tokens],lang});storeSaves(a);renderSaves()};
+storeSaves(loadSaves());renderTree();
+</script>
+</body>
+</html>
